@@ -1,0 +1,1362 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Як дрон втрачає зв'язок — інтерактивний тренажер</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Чотири живі симуляції: бюджет радіолінка, зона Френеля, глушіння та failsafe-логіка польотного контролера. Все рахується у браузері.">
+<meta property="og:title" content="Як дрон втрачає зв'язок — інтерактивний тренажер">
+<meta property="og:description" content="Бюджет лінка, зона Френеля, глушіння та failsafe: чотири живі симуляції просто в браузері.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230C1218'/%3E%3Cpath d='M16 25V14' stroke='%23FFB454' stroke-width='2.5' stroke-linecap='round'/%3E%3Cpath d='M9 13a9.5 9.5 0 0 1 14 0' stroke='%232E9BC7' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M5 8.5a15.5 15.5 0 0 1 22 0' stroke='%23F2545B' stroke-width='2.5' fill='none' stroke-linecap='round' opacity='.55'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#0C1218; --surface:#141C25; --surface2:#1B2530; --line:#263241;
+    --ink:#E8EDF2; --muted:#8A98A8; --faint:#5A6878;
+    --accent:#FFB454;
+    --s-amber:#C87718; --s-cyan:#2E9BC7; --s-red:#F2545B; --s-green:#3EA95A; --s-violet:#8E63F0;
+    --amber-bright:#FFB454; --cyan-bright:#53C7EC; --red-bright:#FF7B81; --green-bright:#5CD97C; --violet-bright:#B39AFF;
+    --mono:"SF Mono","Cascadia Code","JetBrains Mono","Fira Code",Consolas,"Liberation Mono",monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  }
+  html{background:var(--bg);}
+  body{margin:0; background:var(--bg); color:var(--ink);
+    font-family:var(--sans); font-size:16px; line-height:1.65; -webkit-font-smoothing:antialiased;}
+  ::selection{background:rgba(255,180,84,.25);}
+  a{color:var(--amber-bright); text-decoration-color:rgba(255,180,84,.4);}
+  a:hover{text-decoration-color:var(--amber-bright);}
+  .wrap{max-width:1060px; margin:0 auto; padding:0 20px;}
+
+  header.hero{padding:72px 0 40px; border-bottom:1px solid var(--line);
+    background:
+      radial-gradient(1200px 500px at 70% -10%, rgba(46,155,199,.08), transparent 60%),
+      radial-gradient(900px 400px at 10% 0%, rgba(200,119,24,.07), transparent 60%);}
+  .eyebrow{font-family:var(--mono); font-size:12px; letter-spacing:.18em; text-transform:uppercase;
+    color:var(--accent); margin:0 0 18px; display:flex; align-items:center; gap:10px;}
+  .eyebrow::before{content:""; width:26px; height:1px; background:var(--accent); display:inline-block;}
+  h1{font-family:var(--mono); font-weight:700; font-size:clamp(28px,5.2vw,52px); line-height:1.12;
+    margin:0 0 20px; letter-spacing:-.01em; text-wrap:balance; text-transform:uppercase;}
+  h1 .dim{color:var(--muted);}
+  .lead{max-width:62ch; color:var(--muted); font-size:17.5px; margin:0 0 14px;}
+  .lead strong{color:var(--ink); font-weight:600;}
+  .heroquote{border-left:2px solid var(--s-amber); padding:6px 0 6px 18px; margin:26px 0 0; max-width:62ch;}
+  .heroquote p{margin:0; font-size:16.5px; color:var(--ink); font-style:italic;}
+  .heroquote cite{display:block; margin-top:8px; font-style:normal; font-family:var(--mono);
+    font-size:12px; color:var(--muted); letter-spacing:.06em;}
+  nav.toc{display:flex; flex-wrap:wrap; gap:10px; margin-top:34px;}
+  nav.toc a{font-family:var(--mono); font-size:12.5px; letter-spacing:.04em; color:var(--ink);
+    text-decoration:none; border:1px solid var(--line); border-radius:999px; padding:7px 14px;
+    background:var(--surface); transition:border-color .15s,color .15s;}
+  nav.toc a:hover,nav.toc a:focus-visible{border-color:var(--accent); color:var(--accent);}
+  nav.toc a b{color:var(--accent); font-weight:600; margin-right:6px;}
+  .prev{margin-top:26px; font-family:var(--mono); font-size:12.5px; color:var(--faint); letter-spacing:.03em;}
+
+  section.module{border-bottom:1px solid var(--line); padding:56px 0 64px;}
+  .modhead{display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; margin-bottom:6px;}
+  .modnum{font-family:var(--mono); font-size:12px; color:var(--accent); letter-spacing:.16em;
+    border:1px solid rgba(255,180,84,.35); border-radius:3px; padding:3px 8px; white-space:nowrap;}
+  h2{font-family:var(--mono); font-size:clamp(20px,3vw,28px); margin:0; letter-spacing:.01em; text-wrap:balance;}
+  .modsub{color:var(--muted); max-width:68ch; margin:12px 0 28px;}
+  .modsub em{color:var(--ink); font-style:italic;}
+
+  .panel{background:var(--surface); border:1px solid var(--line); border-radius:10px; overflow:hidden;}
+  .panel + .panel{margin-top:22px;}
+  .panelbar{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+    padding:10px 16px; border-bottom:1px solid var(--line); background:var(--surface2);}
+  .panelbar .ptitle{font-family:var(--mono); font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted);}
+  .panelbody{padding:18px;}
+  canvas{display:block; width:100%;}
+
+  .controls{display:flex; flex-wrap:wrap; gap:14px 22px; align-items:flex-start;}
+  .ctl{display:flex; flex-direction:column; gap:5px; min-width:150px; flex:1 1 160px; max-width:250px;}
+  .ctl label{font-family:var(--mono); font-size:11.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted);
+    display:flex; justify-content:space-between; gap:8px;}
+  .ctl label output{color:var(--ink); font-variant-numeric:tabular-nums; white-space:nowrap;}
+  input[type=range]{-webkit-appearance:none; appearance:none; width:100%; height:22px; background:transparent; cursor:pointer; margin:0;}
+  input[type=range]::-webkit-slider-runnable-track{height:4px; border-radius:2px; background:var(--line);}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; width:16px; height:16px; border-radius:50%;
+    background:var(--accent); border:2px solid var(--bg); margin-top:-6px;}
+  input[type=range]::-moz-range-track{height:4px; border-radius:2px; background:var(--line);}
+  input[type=range]::-moz-range-thumb{width:13px; height:13px; border-radius:50%; background:var(--accent); border:2px solid var(--bg);}
+  input[type=range]:focus-visible{outline:2px solid var(--accent); outline-offset:4px; border-radius:4px;}
+  select{font-family:var(--mono); font-size:12.5px; color:var(--ink); background:var(--surface2);
+    border:1px solid var(--line); border-radius:6px; padding:7px 10px; cursor:pointer; width:100%;}
+  select:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+
+  button{font-family:var(--mono); font-size:12.5px; letter-spacing:.05em; color:var(--ink);
+    background:var(--surface2); border:1px solid var(--line); border-radius:6px; padding:8px 14px; cursor:pointer;
+    transition:border-color .15s,color .15s,background .15s;}
+  button:hover{border-color:var(--accent); color:var(--accent);}
+  button:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+  button.on{border-color:var(--accent); color:var(--accent); background:rgba(255,180,84,.08);}
+  button.danger:hover{border-color:var(--s-red); color:var(--red-bright);}
+  button.danger.on{border-color:var(--s-red); color:var(--red-bright); background:rgba(242,84,91,.1);}
+  .btnrow{display:flex; flex-wrap:wrap; gap:10px; align-items:center;}
+  .btnrow .rowlab{font-family:var(--mono); font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--faint);}
+
+  .legend{display:flex; flex-wrap:wrap; gap:8px 18px; font-family:var(--mono); font-size:12px; color:var(--muted);}
+  .legend .li{display:flex; align-items:center; gap:7px; white-space:nowrap;}
+  .swatch{width:14px; height:3px; border-radius:2px; display:inline-block;}
+  .swatch.dashed{background:repeating-linear-gradient(90deg,var(--muted) 0 3px,transparent 3px 6px); height:2px;}
+  .legend .val{color:var(--ink); font-variant-numeric:tabular-nums; min-width:5.5ch; text-align:right; display:inline-block;}
+
+  .chip{display:inline-flex; align-items:center; gap:8px; font-family:var(--mono); font-size:12px;
+    border:1px solid var(--line); border-radius:6px; padding:5px 10px; color:var(--muted); background:var(--surface2);}
+  .chip.warn{border-color:rgba(242,84,91,.5); color:var(--red-bright);}
+  .chip.good{border-color:rgba(62,169,90,.5); color:var(--green-bright);}
+  .chip.mid{border-color:rgba(255,180,84,.5); color:var(--amber-bright);}
+  .chip .dot{width:7px; height:7px; border-radius:50%; background:currentColor; flex:none;}
+
+  .metrics{display:flex; flex-wrap:wrap; gap:12px;}
+  .metric{border:1px solid var(--line); border-radius:8px; background:var(--surface2); padding:10px 16px; min-width:132px; flex:1 1 132px;}
+  .metric .mk{font-family:var(--mono); font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted);}
+  .metric .mv{font-family:var(--mono); font-size:21px; font-variant-numeric:tabular-nums; margin-top:2px;}
+  .metric .mv small{font-size:12px; color:var(--faint);}
+  .metric.bad .mv{color:var(--red-bright);} .metric.ok .mv{color:var(--green-bright);} .metric.warn .mv{color:var(--amber-bright);}
+
+  .note{border:1px solid var(--line); border-left:2px solid var(--s-amber); border-radius:6px;
+    background:var(--surface); padding:12px 16px; color:var(--muted); font-size:14.5px; margin-top:18px;}
+  .note b{color:var(--ink);}
+  .note.red{border-left-color:var(--s-red);}
+
+  .gloss{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; margin-top:26px;}
+  .term{border:1px solid var(--line); border-radius:8px; padding:14px 16px; background:var(--surface);}
+  .term h4{margin:0 0 6px; font-family:var(--mono); font-size:13px; letter-spacing:.06em;}
+  .term p{margin:0; font-size:14px; color:var(--muted);}
+  .term.t-amber h4{color:var(--amber-bright);} .term.t-cyan h4{color:var(--cyan-bright);}
+  .term.t-red h4{color:var(--red-bright);} .term.t-green h4{color:var(--green-bright);}
+  .term.t-violet h4{color:var(--violet-bright);}
+
+  /* module 3 */
+  .m3grid{display:grid; grid-template-columns:1fr minmax(240px,320px); gap:18px;}
+  @media (max-width:820px){.m3grid{grid-template-columns:1fr;}}
+  .links{display:flex; flex-direction:column; gap:8px;}
+  .linkrow{display:grid; grid-template-columns:1fr auto; gap:10px; align-items:center;
+    border:1px solid var(--line); border-radius:8px; background:var(--surface2); padding:9px 12px;}
+  .linkrow .lname{font-family:var(--mono); font-size:12px; letter-spacing:.06em; color:var(--muted);}
+  .linkrow .lstate{font-family:var(--mono); font-size:11.5px; color:var(--green-bright); display:flex; align-items:center; gap:6px;}
+  .linkrow.down .lstate{color:var(--red-bright);}
+  .linkrow .lstate i{width:7px; height:7px; border-radius:50%; background:currentColor; display:inline-block;}
+  .console{font-family:var(--mono); font-size:12px; line-height:1.75; background:#0A0F14;
+    border:1px solid var(--line); border-radius:8px; padding:12px 14px; height:190px; overflow-y:auto;
+    color:var(--muted); margin-top:16px;}
+  .console div{white-space:pre-wrap;}
+  .console .t{color:var(--faint);}
+  .console .ev{color:var(--amber-bright);}
+  .console .er{color:var(--red-bright);}
+  .console .ok{color:var(--green-bright);}
+  .tree{display:flex; flex-direction:column; gap:6px; margin-top:16px;}
+  .branch{font-family:var(--mono); font-size:12.5px; color:var(--faint); border:1px solid transparent;
+    border-radius:6px; padding:7px 11px; background:transparent; transition:all .2s;}
+  .branch.act{color:var(--ink); border-color:var(--accent); background:rgba(255,180,84,.07);}
+  .branch.act.bad{border-color:var(--s-red); color:var(--red-bright); background:rgba(242,84,91,.07);}
+  .branch b{color:var(--accent); font-weight:600;}
+  .branch.act.bad b{color:var(--red-bright);}
+  .outcome{display:none; margin-top:16px; border:1px solid rgba(255,180,84,.4); border-radius:10px; overflow:hidden;}
+  .outcome.show{display:block;}
+  .ohead{background:var(--surface2); padding:14px 18px; border-bottom:1px solid var(--line);
+    font-family:var(--mono); font-size:19px; color:var(--accent);}
+  .outcome.bad .ohead{color:var(--red-bright);}
+  .obody{padding:14px 18px; color:var(--muted); font-size:14.5px;}
+
+  table.cmp{border-collapse:collapse; width:100%; font-size:13.5px;}
+  table.cmp th,table.cmp td{border:1px solid var(--line); padding:9px 12px; text-align:left; vertical-align:top;}
+  table.cmp th{font-family:var(--mono); font-size:11.5px; letter-spacing:.08em; text-transform:uppercase;
+    color:var(--muted); background:var(--surface2); font-weight:600;}
+  table.cmp td:first-child{font-family:var(--mono); font-size:12px; color:var(--accent); white-space:nowrap;}
+  table.cmp td b{color:var(--ink); font-weight:600;}
+  .tscroll{overflow-x:auto; border-radius:8px; border:1px solid var(--line);}
+  .tscroll table.cmp{min-width:820px; border:none;}
+
+  .pairgrid{display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:16px; align-items:end;}
+  .verdictbox{margin-top:18px; border:1px solid var(--line); border-radius:8px; overflow:hidden;}
+  .vb-head{padding:12px 16px; background:var(--surface2); border-bottom:1px solid var(--line);
+    font-family:var(--mono); font-size:13px; letter-spacing:.06em; display:flex; align-items:center; gap:10px;}
+  .vb-body{padding:14px 16px; font-size:14.5px; color:var(--muted);}
+  .vb-body ul{margin:0; padding-left:20px;}
+  .vb-body li{margin:5px 0;}
+  .vb-body li b{color:var(--ink);}
+
+  footer{padding:52px 0 72px; color:var(--muted); font-size:14.5px;}
+  footer .credit{max-width:68ch;}
+  footer .fine{margin-top:18px; font-size:12.5px; color:var(--faint); font-family:var(--mono); letter-spacing:.03em;}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">Інтерактивний тренажер · частина друга</p>
+    <h1>Як дрон втрачає зв'язок<br><span class="dim">— від бюджету лінка до failsafe</span></h1>
+    <p class="lead">У першій частині ми розібрали, <strong>як автопілот думає</strong>. Але найкращий у світі контур керування не врятує, якщо до нього не доходить команда. Радіолінк — це не «є зв'язок / нема зв'язку», це <strong>число в децибелах</strong>, яке можна порахувати заздалегідь.</p>
+    <p class="lead">Чотири живі симуляції: скільки децибел у вас у запасі, куди дівається зона Френеля, чому глушилка виграє <strong>геометрією, а не потужністю</strong>, і що саме зробить прошивка в ту секунду, коли пульт замовк.</p>
+    <blockquote class="heroquote">
+      <p>«Дрон не падає, коли зникає сигнал. Дрон падає тоді, коли ніхто заздалегідь не вирішив, що він має робити без сигналу.»</p>
+      <cite>— правило, яке коштує дорожче за будь-який борт</cite>
+    </blockquote>
+    <nav class="toc" aria-label="Модулі">
+      <a href="#m1"><b>01</b>Бюджет лінка</a>
+      <a href="#m2"><b>02</b>Глушіння</a>
+      <a href="#m3"><b>03</b>Failsafe</a>
+      <a href="#m4"><b>04</b>Частотний план</a>
+    </nav>
+    <p class="prev">▸ Перша частина: <a href="https://narkov.github.io/yak-dumaye-avtopilot/" rel="noopener">«Як думає автопілот — від стіка до пропелера»</a></p>
+  </div>
+</header>
+
+<main>
+
+<!-- ============ MODULE 1 ============ -->
+<section class="module" id="m1">
+  <div class="wrap">
+    <div class="modhead"><span class="modnum">МОДУЛЬ 01</span><h2>Бюджет лінка: скільки децибел у вас у запасі</h2></div>
+    <p class="modsub">Дальність — не характеристика передавача. Це <em>різниця</em> між тим, скільки потужності долетіло до приймача, і тим, скільки йому мінімально треба. Ця різниця називається <em>link margin</em>, і поки вона додатна — зв'язок є. Крутіть повзунки: видно, як 6 дБ запасу з'їдаються одним пагорбом.</p>
+
+    <div class="panel">
+      <div class="panelbar">
+        <span class="ptitle">Профіль траси · лінія візування та зона Френеля</span>
+        <span class="legend">
+          <span class="li"><i class="swatch" style="background:var(--s-amber)"></i>лінія візування</span>
+          <span class="li"><i class="swatch dashed"></i>1-ша зона Френеля</span>
+        </span>
+      </div>
+      <div class="panelbody">
+        <canvas id="pathcv" height="250" aria-label="Профіль радіотраси: щогла, дрон, лінія візування, зона Френеля, перешкода"></canvas>
+
+        <div class="controls" style="margin-top:18px">
+          <div class="ctl"><label>Діапазон</label>
+            <select id="s-band">
+              <option value="433">433 МГц · LRS</option>
+              <option value="915">868/915 МГц · LRS</option>
+              <option value="1280">1.2 ГГц · відео</option>
+              <option value="2450" selected>2.4 ГГц · керування</option>
+              <option value="5800">5.8 ГГц · відео</option>
+            </select>
+          </div>
+          <div class="ctl"><label>Приймач</label>
+            <select id="s-proto">
+              <option value="-112|0.25">ELRS 50 Гц · −112 дБм</option>
+              <option value="-108|0.5" selected>ELRS 150 Гц · −108 дБм</option>
+              <option value="-105|0.8">ELRS 500 Гц · −105 дБм</option>
+              <option value="-90|8">Аналог. відео · −90 дБм</option>
+              <option value="-95|20">Цифрове відео · −95 дБм</option>
+            </select>
+          </div>
+          <div class="ctl"><label>Потужність TX <output id="o-ptx">100 мВт</output></label>
+            <input type="range" id="r-ptx" min="14" max="33" step="1" value="20"></div>
+          <div class="ctl"><label>Антена TX <output id="o-gtx">3 dBi</output></label>
+            <input type="range" id="r-gtx" min="0" max="16" step="1" value="3"></div>
+          <div class="ctl"><label>Антена RX <output id="o-grx">2 dBi</output></label>
+            <input type="range" id="r-grx" min="0" max="8" step="1" value="2"></div>
+          <div class="ctl"><label>Відстань <output id="o-dist">8.0 км</output></label>
+            <input type="range" id="r-dist" min="0.2" max="40" step="0.2" value="8"></div>
+          <div class="ctl"><label>Висота дрона <output id="o-alt">120 м</output></label>
+            <input type="range" id="r-alt" min="5" max="600" step="5" value="120"></div>
+          <div class="ctl"><label>Антена на щоглі <output id="o-mast">3 м</output></label>
+            <input type="range" id="r-mast" min="1" max="60" step="1" value="3"></div>
+          <div class="ctl"><label>Пагорб на трасі <output id="o-obs">40 м</output></label>
+            <input type="range" id="r-obs" min="0" max="300" step="5" value="40"></div>
+          <div class="ctl"><label>Що на трасі</label>
+            <select id="s-clutter">
+              <option value="0" selected>Чисте поле</option>
+              <option value="8">Лісосмуга</option>
+              <option value="15">Ліс / густа зелень</option>
+              <option value="22">Міська забудова</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="metrics" style="margin-top:20px">
+          <div class="metric" id="met-margin"><div class="mk">Link margin</div><div class="mv" id="mv-margin">+18<small> дБ</small></div></div>
+          <div class="metric"><div class="mk">Потужність на вході RX</div><div class="mv" id="mv-prx">−90<small> дБм</small></div></div>
+          <div class="metric"><div class="mk">Втрати у вільному просторі</div><div class="mv" id="mv-fspl">120<small> дБ</small></div></div>
+          <div class="metric"><div class="mk">Дифракція на пагорбі</div><div class="mv" id="mv-diff">0<small> дБ</small></div></div>
+          <div class="metric"><div class="mk">Радіус зони Френеля</div><div class="mv" id="mv-fres">17<small> м</small></div></div>
+          <div class="metric"><div class="mk">Дальність до розриву</div><div class="mv" id="mv-range">24<small> км</small></div></div>
+        </div>
+
+        <div class="btnrow" style="margin-top:16px">
+          <span class="rowlab">Пресети:</span>
+          <button data-lp="fpv" type="button">FPV 5" за лісосмугою</button>
+          <button data-lp="lrs" type="button">LRS 915 на 30 км</button>
+          <button data-lp="city" type="button">Місто, антена на даху</button>
+          <button data-lp="hill" type="button" class="danger">Пагорб з'їв Френеля</button>
+        </div>
+
+        <div class="chip" id="budgetchip" style="margin-top:16px"><span class="dot"></span><span id="budgetmsg">Лінк упевнений</span></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panelbar"><span class="ptitle">Каскад бюджету · від передавача до порога чутливості</span></div>
+      <div class="panelbody"><canvas id="budgetcv" height="210" aria-label="Каскадна діаграма бюджету радіолінка"></canvas></div>
+    </div>
+
+    <div class="gloss">
+      <div class="term t-amber"><h4>Link margin</h4><p>Запас у децибелах над порогом чутливості. Менше 10 дБ — це вже політ на межі: один поворот дрона антеною вбік з'їдає більше.</p></div>
+      <div class="term t-cyan"><h4>FSPL</h4><p>Втрати у вільному просторі. Подвоєння відстані — мінус 6 дБ. Подвоєння частоти — теж мінус 6 дБ. Ось чому 5.8 ГГц ніколи не полетить так само далеко, як 900 МГц.</p></div>
+      <div class="term t-violet"><h4>Зона Френеля</h4><p>Радіохвиля йде не ниткою, а «сигарою» навколо прямої. Якщо перешкода перекриває більше 40% цієї сигари — сигнал сипеться, навіть коли візуально «все видно».</p></div>
+      <div class="term t-green"><h4>Чутливість</h4><p>Мінімальна потужність, яку приймач ще розбирає. Що нижча швидкість пакетів, то краща чутливість: ELRS 50 Гц бачить на 7 дБ далі, ніж 500 Гц.</p></div>
+    </div>
+
+    <div class="note"><b>Правило, яке видно на графіку:</b> підняти потужність передавача вчетверо — це всього <b>+6 дБ</b>. Підняти дрон з 20 на 120 метрів або поставити антену на щоглу — часто <b>+20 дБ і більше</b>, бо ви прибираєте дифракцію і повертаєте зону Френеля. Висота дешевша за ватти.</div>
+  </div>
+</section>
+
+<!-- ============ MODULE 2 ============ -->
+<section class="module" id="m2">
+  <div class="wrap">
+    <div class="modhead"><span class="modnum">МОДУЛЬ 02</span><h2>Глушіння: чому виграє геометрія, а не потужність</h2></div>
+    <p class="modsub">Постановник завад не «перебиває» ваш передавач — він просто <em>ближче</em>. Потужність падає як квадрат відстані, тож 10-ватна станція за 2 км від дрона б'є ваш пульт за 10 км із запасом близько 30 дБ. Це не про ватти. Це про <em>відношення сигнал/завада</em> на вході приймача.</p>
+
+    <div class="panel">
+      <div class="panelbar">
+        <span class="ptitle">Спектр на вході приймача</span>
+        <span class="legend">
+          <span class="li"><i class="swatch" style="background:var(--s-cyan)"></i>корисний сигнал</span>
+          <span class="li"><i class="swatch" style="background:var(--s-red)"></i>завада</span>
+          <span class="li"><i class="swatch dashed"></i>поріг чутливості</span>
+        </span>
+      </div>
+      <div class="panelbody">
+        <canvas id="speccv" height="230" aria-label="Спектр: корисний сигнал проти завади, поріг чутливості"></canvas>
+
+        <div class="controls" style="margin-top:18px">
+          <div class="ctl"><label>Тип завади</label>
+            <select id="s-jtype">
+              <option value="barrage" selected>Загороджувальна (широка смуга)</option>
+              <option value="spot">Прицільна (по каналу)</option>
+              <option value="sweep">Свіп (проходить смугу)</option>
+            </select>
+          </div>
+          <div class="ctl"><label>Потужність <output id="o-jp">10 Вт</output></label>
+            <input type="range" id="r-jp" min="0" max="53" step="1" value="40"></div>
+          <div class="ctl"><label>Антена завади <output id="o-jg">6 dBi</output></label>
+            <input type="range" id="r-jg" min="0" max="18" step="1" value="6"></div>
+          <div class="ctl"><label>Смуга завади <output id="o-jbw">20 МГц</output></label>
+            <input type="range" id="r-jbw" min="1" max="80" step="1" value="20"></div>
+          <div class="ctl"><label>Відстань до дрона <output id="o-jd">3.0 км</output></label>
+            <input type="range" id="r-jd" min="0.2" max="25" step="0.2" value="3"></div>
+        </div>
+
+        <div class="btnrow" style="margin-top:16px">
+          <button id="jamtoggle" type="button" class="danger">Увімкнути заваду</button>
+          <span class="rowlab">Сценарії:</span>
+          <button data-jp="edge" type="button">Купол над позицією</button>
+          <button data-jp="mobile" type="button">Мобільна станція поруч</button>
+          <button data-jp="far" type="button">Далекий барраж</button>
+        </div>
+
+        <div class="metrics" style="margin-top:18px">
+          <div class="metric" id="met-lq"><div class="mk">Якість лінка</div><div class="mv" id="mv-lq">100<small> %</small></div></div>
+          <div class="metric"><div class="mk">Сигнал / завада (J/S)</div><div class="mv" id="mv-js">−∞<small> дБ</small></div></div>
+          <div class="metric"><div class="mk">Підйом шумового полу</div><div class="mv" id="mv-desens">0<small> дБ</small></div></div>
+          <div class="metric"><div class="mk">Ефективна чутливість</div><div class="mv" id="mv-senseff">−108<small> дБм</small></div></div>
+          <div class="metric"><div class="mk">Дальність під завадою</div><div class="mv" id="mv-jrange">8.0<small> км</small></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panelbar">
+        <span class="ptitle">Якість лінка у часі · остання хвилина</span>
+        <span class="legend"><span class="li"><i class="swatch" style="background:var(--s-green)"></i>LQ <span class="val" id="lqval">100%</span></span></span>
+      </div>
+      <div class="panelbody"><canvas id="lqcv" height="150" aria-label="Графік якості лінка у часі"></canvas></div>
+    </div>
+
+    <div class="note red" id="jamadvice"><b>Що робити, коли лінк сиплеться:</b> підняти потужність пульта на 3 дБ — це вдвічі більше ватів і майже нічого в дальності. А от направлена антена на пульті (+10 дБ), нижча швидкість пакетів (+7 дБ чутливості) і зміна діапазону — це десятки децибел. Формула зверху рахує саме це.</div>
+
+    <div class="gloss">
+      <div class="term t-red"><h4>J/S</h4><p>На скільки децибел завада сильніша за корисний сигнал на вході приймача. Все, що вище нуля, приймач має якось «перетравити» обробкою.</p></div>
+      <div class="term t-amber"><h4>Десенсибілізація</h4><p>Підйом шумового полу. Завада не стирає ваш сигнал — вона піднімає «підлогу», і ваш сигнал опиняється під нею.</p></div>
+      <div class="term t-cyan"><h4>Загороджувальна vs прицільна</h4><p>Широка смуга розмазує потужність: у ваші 0.5 МГц із 40 МГц потрапляє лише 1/80 енергії. Прицільна б'є всім у канал — але має спершу цей канал знайти.</p></div>
+      <div class="term t-green"><h4>Обробний виграш</h4><p>Розширення спектра дозволяє витягати пакет з-під шуму: LoRa-режими ELRS працюють при від'ємному SNR. Саме тому 50 Гц тримається там, де 500 Гц уже мовчить.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ MODULE 3 ============ -->
+<section class="module" id="m3">
+  <div class="wrap">
+    <div class="modhead"><span class="modnum">МОДУЛЬ 03</span><h2>Failsafe: що прошивка зробить у ту саму секунду</h2></div>
+    <p class="modsub">Зв'язок зник — далі дрон керується не вами, а <em>таблицею рішень, яку хтось налаштував раніше</em>. Або не налаштував. Рвіть канали кнопками і дивіться: та сама подія у Betaflight, ArduPilot та INAV дає три різні фінали. Найцікавіше — коли GPS не «зник», а <em>бреше</em>.</p>
+
+    <div class="panel">
+      <div class="panelbar">
+        <span class="ptitle">Вид зверху · маршрут, дім, фактична траєкторія</span>
+        <span class="legend">
+          <span class="li"><i class="swatch" style="background:var(--s-cyan)"></i>маршрут</span>
+          <span class="li"><i class="swatch" style="background:var(--s-amber)"></i>фактичний трек</span>
+          <span class="li"><i class="swatch" style="background:var(--s-green)"></i>дім</span>
+        </span>
+      </div>
+      <div class="panelbody">
+        <div class="m3grid">
+          <div>
+            <canvas id="mapcv" height="330" aria-label="Карта польоту: дім, маршрут, положення дрона"></canvas>
+            <div class="btnrow" style="margin-top:16px">
+              <span class="rowlab">Обірвати:</span>
+              <button id="cut-rc" type="button" class="danger">Канал керування</button>
+              <button id="cut-video" type="button" class="danger">Відео</button>
+              <button id="cut-gps" type="button" class="danger">GPS</button>
+              <button id="spoof-gps" type="button" class="danger">Підмінити GPS</button>
+            </div>
+            <div class="btnrow" style="margin-top:10px">
+              <span class="rowlab">Прошивка:</span>
+              <button data-fw="bf" type="button">Betaflight</button>
+              <button data-fw="bfr" type="button" class="on">Betaflight + GPS Rescue</button>
+              <button data-fw="ap" type="button">ArduPilot</button>
+              <button data-fw="inav" type="button">INAV</button>
+            </div>
+            <div class="btnrow" style="margin-top:10px">
+              <button id="m3reset" type="button">Новий виліт</button>
+              <span class="chip" id="m3state"><span class="dot"></span><span id="m3msg">У польоті · всі канали здорові</span></span>
+            </div>
+          </div>
+
+          <div>
+            <div class="links">
+              <div class="linkrow" id="lr-rc"><span class="lname">Канал керування</span><span class="lstate"><i></i><span>OK</span></span></div>
+              <div class="linkrow" id="lr-video"><span class="lname">Відеоканал</span><span class="lstate"><i></i><span>OK</span></span></div>
+              <div class="linkrow" id="lr-gps"><span class="lname">GPS / GNSS</span><span class="lstate"><i></i><span>18 sat</span></span></div>
+              <div class="linkrow" id="lr-batt"><span class="lname">Батарея</span><span class="lstate"><i></i><span>100%</span></span></div>
+            </div>
+            <div class="tree" id="tree">
+              <div class="branch" data-b="fly"><b>→</b> Політ за маршрутом</div>
+              <div class="branch" data-b="detect"><b>?</b> Втрата RC · таймер failsafe</div>
+              <div class="branch" data-b="gpsq"><b>?</b> Чи є довірена позиція</div>
+              <div class="branch" data-b="act"><b>!</b> Дія прошивки</div>
+              <div class="branch" data-b="end"><b>■</b> Фінал</div>
+            </div>
+            <div class="console" id="log" aria-live="polite"></div>
+          </div>
+        </div>
+
+        <div class="outcome" id="outcome">
+          <div class="ohead" id="ohead">Повернувся додому</div>
+          <div class="obody" id="obody"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panelbar"><span class="ptitle">Що роблять прошивки при втраті керування</span></div>
+      <div class="panelbody">
+        <div class="tscroll">
+          <table class="cmp">
+            <thead><tr><th>Ситуація</th><th>Betaflight</th><th>Betaflight + GPS Rescue</th><th>ArduPilot</th><th>INAV</th></tr></thead>
+            <tbody>
+              <tr><td>RC зник, GPS є</td><td><b>Drop</b> — мотори в стоп, борт падає</td><td><b>Rescue</b> — набір висоти й політ до точки зльоту</td><td><b>RTL</b> — набір, повернення, посадка</td><td><b>RTH</b> — повернення за GPS</td></tr>
+              <tr><td>RC зник, GPS немає</td><td><b>Drop</b></td><td><b>Drop</b> — рятувати нічим</td><td><b>Land</b> — контрольована посадка на місці</td><td><b>Land</b> з утриманням горизонту</td></tr>
+              <tr><td>RC зник, GPS бреше</td><td><b>Drop</b></td><td>Летить у бік фальшивого «дому»</td><td>EKF відкидає стрибок → <b>Land</b>; повільний відхід переживається</td><td>Залежить від жорсткості перевірок</td></tr>
+              <tr><td>Відео зникло, RC є</td><td colspan="4">Політ триває — борт цього навіть не помічає. Помічає пілот, який осліп.</td></tr>
+              <tr><td>Батарея сіла</td><td>Сигналізація, далі просад</td><td>Rescue за порогом</td><td><b>RTL/Land</b> за порогами напруги і за резервом на повернення</td><td><b>RTH</b> за порогом</td></tr>
+              <tr><td>Головний ризик</td><td colspan="4">Failsafe, який <b>ніхто не перевіряв на землі</b>. Друга за частотою причина — RTH у бік «дому», записаного до фіксації GPS.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="note"><b>Найдорожча помилка в цьому модулі:</b> увімкнути повернення додому і не перевірити, звідки прошивка взяла точку «дім». Якщо home записався до впевненого фіксу — борт полетить повертатись у точку, якої не існує. Перевірка на землі коштує п'ять хвилин.</div>
+  </div>
+</section>
+
+<!-- ============ MODULE 4 ============ -->
+<section class="module" id="m4">
+  <div class="wrap">
+    <div class="modhead"><span class="modnum">МОДУЛЬ 04</span><h2>Частотний план: керування і відео не мають воювати між собою</h2></div>
+    <p class="modsub">Половина «незрозумілих втрат зв'язку» — це не завада ззовні, а власний передавач за 15 сантиметрів. Оберіть пару діапазонів і подивіться на вердикт: гармоніки, десенс, самоглушіння — усе це рахується заздалегідь, на столі.</p>
+
+    <div class="panel">
+      <div class="panelbar"><span class="ptitle">Конструктор борту</span></div>
+      <div class="panelbody">
+        <div class="pairgrid">
+          <div class="ctl" style="max-width:none"><label>Канал керування</label>
+            <select id="s-ctrl">
+              <option value="433">433 МГц</option>
+              <option value="915">868/915 МГц</option>
+              <option value="2450" selected>2.4 ГГц</option>
+            </select>
+          </div>
+          <div class="ctl" style="max-width:none"><label>Відеоканал</label>
+            <select id="s-vid">
+              <option value="1280">1.2/1.3 ГГц аналог</option>
+              <option value="2450">2.4 ГГц аналог</option>
+              <option value="5800" selected>5.8 ГГц аналог</option>
+              <option value="5800d">5.8 ГГц цифра</option>
+            </select>
+          </div>
+          <div class="ctl" style="max-width:none"><label>Задача</label>
+            <select id="s-task">
+              <option value="fpv" selected>Ближній FPV, до 5 км</option>
+              <option value="recon">Розвідка, 10–25 км</option>
+              <option value="urban">Місто й забудова</option>
+              <option value="jam">Насичене РЕБ-середовище</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="verdictbox" id="pairverdict">
+          <div class="vb-head"><span class="chip" id="pairchip"><span class="dot"></span><span id="pairstatus">Сумісно</span></span><span id="pairtitle">2.4 ГГц керування + 5.8 ГГц відео</span></div>
+          <div class="vb-body"><ul id="pairnotes"></ul></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panelbar"><span class="ptitle">Діапазони: за що платимо</span></div>
+      <div class="panelbody">
+        <div class="tscroll">
+          <table class="cmp">
+            <thead><tr><th>Діапазон</th><th>Дальність</th><th>Проникність</th><th>Смуга / що несе</th><th>Антени</th><th>Слабке місце</th></tr></thead>
+            <tbody>
+              <tr><td>433 МГц</td><td><b>Найбільша</b> при рівній потужності</td><td>Добре обходить рельєф і зелень</td><td>Вузька — тільки телеметрія й керування</td><td>Довгі, ~17 см чвертьхвилі</td><td>Тіснота в ефірі, третя гармоніка сідає на 1.3 ГГц</td></tr>
+              <tr><td>868/915 МГц</td><td><b>Дуже велика</b>, робочий компроміс</td><td>Гарна</td><td>Вузька, керування й телеметрія</td><td>Компактніші за 433</td><td>Різні регіональні плани частот</td></tr>
+              <tr><td>1.2/1.3 ГГц</td><td>Велика для відео</td><td>Найкраща серед відеодіапазонів</td><td>Аналогове відео крізь зелень</td><td>Помітні, потребують фільтра</td><td><b>Друга гармоніка рівно в 2.4 ГГц</b> — глушить власне керування</td></tr>
+              <tr><td>2.4 ГГц</td><td>Середня</td><td>Посередня, любить пряму видимість</td><td>Керування, іноді відео</td><td>Дрібні, зручні</td><td>Найзаселеніший діапазон, перша ціль для завад</td></tr>
+              <tr><td>5.8 ГГц</td><td><b>Найменша</b>, −8 дБ проти 2.4 на тій же трасі</td><td>Погана, «бачить» лише пряму видимість</td><td>Широка — аналог і цифра HD</td><td>Мініатюрні, легко направлені</td><td>Будь-яка гілка на трасі коштує кадрів</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="note"><b>Практичний висновок:</b> рознесіть керування і відео якнайдалі по спектру, перевірте кратність частот (×2 і ×3), фізично рознесіть антени й екрануйте камеру. Найкращий фільтр — це 30 сантиметрів між передавачами, а не ще одна антена за 40 доларів.</div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p class="credit">Друга частина серії інтерактивних тренажерів від команди <b>IIP — Інноваційні Інтелектуальні Платформи</b>. Перша: <a href="https://narkov.github.io/yak-dumaye-avtopilot/" rel="noopener">«Як думає автопілот»</a>. Усе рахується у вашому браузері: жодного бекенда, жодних залежностей, один HTML-файл. Формули — класичний радіозв'язок: FSPL, зона Френеля, дифракція на клині за рекомендацією ITU, відношення сигнал/завада з урахуванням перекриття смуг.</p>
+    <p class="fine">НАВЧАЛЬНА МОДЕЛЬ. СПРОЩЕНА. НЕ ДЛЯ ПЛАНУВАННЯ РЕАЛЬНИХ МІСІЙ І НЕ ЗАМІНЮЄ ВИМІРЮВАННЯ В ПОЛІ. ПЕРЕВІРЯЙТЕ FAILSAFE НА ЗЕМЛІ — ЗАВЖДИ.</p>
+  </div>
+</footer>
+
+<script>
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b) => v<a?a:(v>b?b:v);
+const log10 = Math.log10;
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const C = {
+  amber:"#C87718", cyan:"#2E9BC7", red:"#F2545B", green:"#3EA95A", violet:"#8E63F0",
+  amberB:"#FFB454", cyanB:"#53C7EC", redB:"#FF7B81", greenB:"#5CD97C", violetB:"#B39AFF",
+  grid:"#1D2833", axis:"#263241", muted:"#8A98A8", faint:"#5A6878", ink:"#E8EDF2"
+};
+
+function fitCanvas(cv){
+  const dpr = Math.min(devicePixelRatio||1, 2);
+  // базову CSS-висоту запам'ятовуємо один раз: cv.height нижче перезаписує атрибут
+  if(!cv.dataset.baseH) cv.dataset.baseH = cv.getAttribute("height");
+  const w = cv.clientWidth, h = parseInt(cv.dataset.baseH,10);
+  cv.style.height = h+"px";
+  if(cv.width !== Math.round(w*dpr) || cv.height !== Math.round(h*dpr)){
+    cv.width = Math.round(w*dpr); cv.height = Math.round(h*dpr);
+  }
+  const ctx = cv.getContext("2d");
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  return {ctx, w, h};
+}
+function drawGrid(ctx,x0,y0,w,h,nx,ny){
+  ctx.strokeStyle = C.grid; ctx.lineWidth = 1; ctx.beginPath();
+  for(let i=0;i<=nx;i++){ const x = x0 + w*i/nx; ctx.moveTo(x,y0); ctx.lineTo(x,y0+h); }
+  for(let i=0;i<=ny;i++){ const y = y0 + h*i/ny; ctx.moveTo(x0,y); ctx.lineTo(x0+w,y); }
+  ctx.stroke();
+}
+function polyline(ctx, pts, color, width, dash){
+  if(pts.length<2) return;
+  ctx.save();
+  ctx.strokeStyle = color; ctx.lineWidth = width||2; ctx.lineJoin="round"; ctx.lineCap="round";
+  if(dash) ctx.setLineDash(dash);
+  ctx.beginPath(); ctx.moveTo(pts[0][0],pts[0][1]);
+  for(let i=1;i<pts.length;i++) ctx.lineTo(pts[i][0],pts[i][1]);
+  ctx.stroke(); ctx.restore();
+}
+const MONOF = getComputedStyle(document.documentElement).getPropertyValue("--mono");
+function label(ctx, text, x, y, color, align, size){
+  ctx.save();
+  ctx.font = (size||11)+"px "+MONOF;
+  ctx.fillStyle = color||C.muted; ctx.textAlign = align||"left"; ctx.textBaseline="middle";
+  ctx.fillText(text,x,y); ctx.restore();
+}
+
+/* ================= RF core ================= */
+const NF_DB = 6;                                  // noise figure приймача
+const dbmToW = d => Math.pow(10,(d-30)/10);
+const fmtPow = dbm => {
+  const mw = Math.pow(10, dbm/10);
+  return mw >= 1000 ? (mw/1000).toFixed(mw>=10000?0:1)+" Вт" : Math.round(mw)+" мВт";
+};
+// Втрати у вільному просторі, дБ
+function fspl(fMHz, dKm){ return 32.44 + 20*log10(fMHz) + 20*log10(Math.max(dKm,0.001)); }
+// Радіус 1-ї зони Френеля в середині траси, м
+function fresnel1(fMHz, dKm){
+  const fGHz = fMHz/1000;
+  return 17.32*Math.sqrt((dKm/2)*(dKm/2)/(fGHz*dKm));
+}
+// Дифракція на клині (ITU-R P.526), h — на скільки метрів вершина вища за лінію візування
+function knifeEdge(h, fMHz, dKm){
+  const lambda = 300/fMHz;                        // м
+  const d1 = dKm*500, d2 = dKm*500;               // м, перешкода посередині
+  const v = h*Math.sqrt(2*(d1+d2)/(lambda*d1*d2));
+  if(v <= -0.78) return 0;
+  return 6.9 + 20*log10(Math.sqrt((v-0.1)*(v-0.1)+1) + v - 0.1);
+}
+// Тепловий шумовий пол у смузі, дБм
+function noiseFloor(bwMHz){ return -174 + 10*log10(bwMHz*1e6) + NF_DB; }
+
+/* ================= MODULE 1: link budget ================= */
+const lb = {fMHz:2450, sens:-108, sigBW:0.5, ptx:20, gtx:3, grx:2, dist:8, alt:120, mast:3, obs:40, clutter:0};
+
+function computeBudget(){
+  const L = fspl(lb.fMHz, lb.dist);
+  const r1 = fresnel1(lb.fMHz, lb.dist);
+  const losMid = (lb.mast + lb.alt)/2;            // висота лінії візування посередині траси
+  const h = lb.obs - losMid;                      // >0 — вершина вища за лінію
+  const Ldiff = knifeEdge(h, lb.fMHz, lb.dist);
+  const prx = lb.ptx + lb.gtx + lb.grx - L - Ldiff - lb.clutter;
+  const margin = prx - lb.sens;
+  // дальність, на якій margin = 0 (дифракцію фіксуємо поточну)
+  const allowed = lb.ptx + lb.gtx + lb.grx - Ldiff - lb.clutter - lb.sens;
+  const maxKm = Math.pow(10, (allowed - 32.44 - 20*log10(lb.fMHz))/20);
+  const clearance = losMid - lb.obs;              // запас над вершиною, м
+  return {L, r1, Ldiff, prx, margin, maxKm, clearance, losMid, h};
+}
+
+function drawPath(){
+  const {ctx,w,h} = fitCanvas($("pathcv"));
+  const b = computeBudget();
+  ctx.clearRect(0,0,w,h);
+  const padL=44, padR=14, padT=16, padB=30;
+  const pw=w-padL-padR, ph=h-padT-padB;
+
+  // вертикальний масштаб: трохи вище за найвищий об'єкт
+  const hiMax = Math.max(lb.alt, lb.mast, lb.obs) * 1.25 + 20;
+  const X = km => padL + pw*km/lb.dist;
+  const Y = m  => padT + ph*(1 - m/hiMax);
+
+  drawGrid(ctx,padL,padT,pw,ph,8,4);
+
+  // земля
+  ctx.fillStyle="#101820";
+  ctx.fillRect(padL, Y(0), pw, padT+ph-Y(0)+padB-8);
+  ctx.strokeStyle=C.axis; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(padL,Y(0)); ctx.lineTo(padL+pw,Y(0)); ctx.stroke();
+
+  // пагорб посередині
+  if(lb.obs > 0){
+    ctx.save();
+    ctx.fillStyle = b.clearance < 0 ? "rgba(242,84,91,.22)" : "rgba(58,74,90,.55)";
+    ctx.strokeStyle = b.clearance < 0 ? "rgba(242,84,91,.7)" : "#3A4A5A";
+    ctx.beginPath();
+    const cx = X(lb.dist/2), halfW = pw*0.13;
+    ctx.moveTo(cx-halfW, Y(0));
+    ctx.quadraticCurveTo(cx-halfW*0.45, Y(lb.obs), cx, Y(lb.obs));
+    ctx.quadraticCurveTo(cx+halfW*0.45, Y(lb.obs), cx+halfW, Y(0));
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.restore();
+    label(ctx, lb.obs+" м", X(lb.dist/2), Y(lb.obs)-10, b.clearance<0?C.redB:C.faint, "center");
+  }
+
+  // зона Френеля (еліпс навколо лінії візування)
+  const NP = 60, up=[], dn=[];
+  for(let i=0;i<=NP;i++){
+    const t = i/NP, dk = lb.dist*t;
+    const d1 = Math.max(dk,0.0001), d2 = Math.max(lb.dist-dk,0.0001);
+    const r = 17.32*Math.sqrt(d1*d2/((lb.fMHz/1000)*lb.dist));
+    const losH = lb.mast + (lb.alt-lb.mast)*t;
+    up.push([X(dk), Y(losH + r)]);
+    dn.push([X(dk), Y(Math.max(losH - r, -hiMax*0.1))]);
+  }
+  polyline(ctx, up, "rgba(142,99,240,.55)", 1.5, [4,4]);
+  polyline(ctx, dn, "rgba(142,99,240,.55)", 1.5, [4,4]);
+  ctx.save();
+  ctx.fillStyle="rgba(142,99,240,.07)";
+  ctx.beginPath();
+  up.forEach((p,i)=> i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
+  for(let i=dn.length-1;i>=0;i--) ctx.lineTo(dn[i][0],dn[i][1]);
+  ctx.closePath(); ctx.fill(); ctx.restore();
+
+  // лінія візування
+  polyline(ctx, [[X(0),Y(lb.mast)],[X(lb.dist),Y(lb.alt)]], b.Ldiff>3?C.red:C.amberB, 2);
+
+  // щогла
+  ctx.strokeStyle="#4A5A6A"; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(X(0),Y(0)); ctx.lineTo(X(0),Y(lb.mast)); ctx.stroke();
+  ctx.fillStyle=C.amberB;
+  ctx.beginPath(); ctx.arc(X(0),Y(lb.mast),5,0,Math.PI*2); ctx.fill();
+  label(ctx,"пульт", X(0)+8, Y(lb.mast)-12, C.muted);
+
+  // дрон
+  ctx.fillStyle=C.cyanB;
+  const dx=X(lb.dist), dy=Y(lb.alt);
+  ctx.beginPath(); ctx.arc(dx,dy,5,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle="rgba(83,199,236,.65)"; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(dx-11,dy-5); ctx.lineTo(dx+11,dy-5); ctx.stroke();
+  label(ctx,"дрон "+lb.alt+" м", dx-10, dy-20, C.cyanB, "right");
+
+  // осі
+  label(ctx,"0", padL, h-12, C.faint, "left");
+  label(ctx, lb.dist.toFixed(1)+" км", padL+pw, h-12, C.faint, "right");
+  label(ctx, Math.round(hiMax)+" м", padL-6, padT+4, C.faint, "right");
+  label(ctx,"0 м", padL-6, Y(0), C.faint, "right");
+  label(ctx,"1-ша зона Френеля: ±"+Math.round(b.r1)+" м", padL+8, padT+12, C.violetB);
+}
+
+function drawBudgetCascade(){
+  const {ctx,w,h} = fitCanvas($("budgetcv"));
+  const b = computeBudget();
+  ctx.clearRect(0,0,w,h);
+  const padL=14, padR=14, padT=26, padB=42;
+  const pw=w-padL-padR, ph=h-padT-padB;
+
+  const steps = [
+    {name:"TX", val:lb.ptx, delta:null, col:C.amber},
+    {name:"+ ант. TX", val:lb.ptx+lb.gtx, delta:lb.gtx, col:C.green},
+    {name:"+ ант. RX", val:lb.ptx+lb.gtx+lb.grx, delta:lb.grx, col:C.green},
+    {name:"− FSPL", val:lb.ptx+lb.gtx+lb.grx-b.L, delta:-b.L, col:C.cyan},
+    {name:"− дифракція", val:lb.ptx+lb.gtx+lb.grx-b.L-b.Ldiff, delta:-b.Ldiff, col:C.violet},
+    {name:"− середовище", val:b.prx, delta:-lb.clutter, col:C.violet}
+  ];
+  const vals = steps.map(s=>s.val).concat([lb.sens]);
+  let vmax = Math.max.apply(null, vals)+8, vmin = Math.min.apply(null, vals)-10;
+  const Y = v => padT + ph*(1-(v-vmin)/(vmax-vmin));
+
+  drawGrid(ctx,padL,padT,pw,ph,steps.length,5);
+
+  // поріг чутливості
+  ctx.save(); ctx.strokeStyle=C.redB; ctx.setLineDash([5,5]); ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(padL,Y(lb.sens)); ctx.lineTo(padL+pw,Y(lb.sens)); ctx.stroke(); ctx.restore();
+  label(ctx,"поріг чутливості "+lb.sens+" дБм", padL+pw*0.42, Y(lb.sens)+12, C.redB);
+
+  const bw = pw/steps.length;
+  let prev = null;
+  steps.forEach((s,i)=>{
+    const x = padL + bw*i + bw*0.18, ww = bw*0.64;
+    const y0 = prev===null ? Y(vmin) : Y(prev);
+    const y1 = Y(s.val);
+    ctx.fillStyle = s.col+"cc";
+    ctx.fillRect(x, Math.min(y0,y1), ww, Math.max(Math.abs(y1-y0),2));
+    if(prev!==null){
+      ctx.save(); ctx.strokeStyle=C.axis; ctx.setLineDash([3,3]);
+      ctx.beginPath(); ctx.moveTo(x-bw*0.36+ww*0.36, y0); ctx.lineTo(x, y0); ctx.stroke(); ctx.restore();
+    }
+    label(ctx, s.name, x+ww/2, h-24, C.muted, "center");
+    label(ctx, (s.delta===null? "" : (s.delta>0?"+":"")+s.delta.toFixed(0)+" дБ"), x+ww/2, h-11, C.faint, "center");
+    label(ctx, Math.round(s.val)+"", x+ww/2, Math.min(y0,y1)-9, C.ink, "center");
+    prev = s.val;
+  });
+
+  // margin
+  const my = (Y(b.prx)+Y(lb.sens))/2;
+  ctx.save();
+  ctx.strokeStyle = b.margin>0?C.greenB:C.redB; ctx.lineWidth=2;
+  const mx = padL+pw-10;
+  ctx.beginPath(); ctx.moveTo(mx,Y(b.prx)); ctx.lineTo(mx,Y(lb.sens)); ctx.stroke();
+  ctx.restore();
+  const lx = mx-8;
+  label(ctx, "запас "+(b.margin>0?"+":"")+b.margin.toFixed(0)+" дБ", lx, my, b.margin>0?C.greenB:C.redB, "right");
+}
+
+function updateBudgetUI(){
+  const b = computeBudget();
+  $("mv-margin").innerHTML = (b.margin>0?"+":"")+b.margin.toFixed(0)+"<small> дБ</small>";
+  $("mv-prx").innerHTML = b.prx.toFixed(0)+"<small> дБм</small>";
+  $("mv-fspl").innerHTML = b.L.toFixed(0)+"<small> дБ</small>";
+  $("mv-diff").innerHTML = b.Ldiff.toFixed(0)+"<small> дБ</small>";
+  $("mv-fres").innerHTML = Math.round(b.r1)+"<small> м</small>";
+  $("mv-range").innerHTML = (b.maxKm>=10?b.maxKm.toFixed(0):b.maxKm.toFixed(1))+"<small> км</small>";
+  const m = $("met-margin");
+  m.className = "metric " + (b.margin>=12?"ok":(b.margin>=4?"warn":"bad"));
+
+  const chip = $("budgetchip"), msg = $("budgetmsg");
+  let cls="chip good", text="Лінк упевнений — запас "+b.margin.toFixed(0)+" дБ";
+  if(b.margin < 0){ cls="chip warn"; text="Зв'язку немає: не вистачає "+Math.abs(b.margin).toFixed(0)+" дБ"; }
+  else if(b.margin < 6){ cls="chip warn"; text="На межі: "+b.margin.toFixed(0)+" дБ — один поворот антени і лінк сипле"; }
+  else if(b.margin < 12){ cls="chip mid"; text="Робочий, але тонкий запас: "+b.margin.toFixed(0)+" дБ"; }
+  if(b.clearance < b.r1*0.6 && b.Ldiff < 1 && lb.obs>0){
+    text += " · зона Френеля перекрита на "+Math.round(clamp((1-b.clearance/b.r1)*100,0,100))+"%";
+    if(cls==="chip good") cls="chip mid";
+  }
+  chip.className = cls; msg.textContent = text;
+
+  drawPath(); drawBudgetCascade();
+  updateJam();
+}
+
+function bindRange(id, out, fn){
+  const el = $(id);
+  const apply = () => { fn(parseFloat(el.value)); updateBudgetUI(); };
+  el.addEventListener("input", apply);
+  return apply;
+}
+bindRange("r-ptx", null, v=>{ lb.ptx=v; $("o-ptx").textContent = fmtPow(v); });
+bindRange("r-gtx", null, v=>{ lb.gtx=v; $("o-gtx").textContent = v+" dBi"; });
+bindRange("r-grx", null, v=>{ lb.grx=v; $("o-grx").textContent = v+" dBi"; });
+bindRange("r-dist",null, v=>{ lb.dist=v; $("o-dist").textContent = v.toFixed(1)+" км"; });
+bindRange("r-alt", null, v=>{ lb.alt=v; $("o-alt").textContent = v+" м"; });
+bindRange("r-mast",null, v=>{ lb.mast=v; $("o-mast").textContent = v+" м"; });
+bindRange("r-obs", null, v=>{ lb.obs=v; $("o-obs").textContent = v+" м"; });
+$("s-band").addEventListener("change", e=>{ lb.fMHz = parseFloat(e.target.value); updateBudgetUI(); });
+$("s-clutter").addEventListener("change", e=>{ lb.clutter = parseFloat(e.target.value); updateBudgetUI(); });
+$("s-proto").addEventListener("change", e=>{
+  const parts = e.target.value.split("|");
+  lb.sens = parseFloat(parts[0]); lb.sigBW = parseFloat(parts[1]);
+  updateBudgetUI();
+});
+
+const LB_PRESETS = {
+  fpv:  {band:"2450", proto:"-108|0.5", ptx:20, gtx:3, grx:2, dist:3,  alt:80,  mast:2,  obs:25,  clutter:"8"},
+  lrs:  {band:"915",  proto:"-112|0.25",ptx:30, gtx:6, grx:2, dist:30, alt:400, mast:12, obs:60,  clutter:"0"},
+  city: {band:"2450", proto:"-108|0.5", ptx:23, gtx:8, grx:2, dist:5,  alt:150, mast:30, obs:70,  clutter:"22"},
+  hill: {band:"5800", proto:"-90|8",    ptx:27, gtx:3, grx:2, dist:6,  alt:60,  mast:2,  obs:110, clutter:"0"}
+};
+document.querySelectorAll("[data-lp]").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    const p = LB_PRESETS[btn.dataset.lp];
+    $("s-band").value=p.band; lb.fMHz=parseFloat(p.band);
+    $("s-proto").value=p.proto;
+    const sp=p.proto.split("|"); lb.sens=parseFloat(sp[0]); lb.sigBW=parseFloat(sp[1]);
+    $("s-clutter").value=p.clutter; lb.clutter=parseFloat(p.clutter);
+    const set=(id,val,key,fmt)=>{ $(id).value=val; lb[key]=val; $(fmt[0]).textContent=fmt[1]; };
+    set("r-ptx",p.ptx,"ptx",["o-ptx",fmtPow(p.ptx)]);
+    set("r-gtx",p.gtx,"gtx",["o-gtx",p.gtx+" dBi"]);
+    set("r-grx",p.grx,"grx",["o-grx",p.grx+" dBi"]);
+    set("r-dist",p.dist,"dist",["o-dist",p.dist.toFixed(1)+" км"]);
+    set("r-alt",p.alt,"alt",["o-alt",p.alt+" м"]);
+    set("r-mast",p.mast,"mast",["o-mast",p.mast+" м"]);
+    set("r-obs",p.obs,"obs",["o-obs",p.obs+" м"]);
+    document.querySelectorAll("[data-lp]").forEach(b=>b.classList.remove("on"));
+    btn.classList.add("on");
+    updateBudgetUI();
+  });
+});
+
+/* ================= MODULE 2: jamming ================= */
+const jam = {on:false, type:"barrage", p:40, g:6, bw:20, dist:3, t:0, hist:[], sweepPhase:0};
+
+function computeJam(){
+  const b = computeBudget();
+  const nf = noiseFloor(lb.sigBW);
+  let jrx = -999, overlap = 0, duty = 1;
+  if(jam.on){
+    const Lj = fspl(lb.fMHz, jam.dist);
+    jrx = jam.p + jam.g + lb.grx - Lj;
+    if(jam.type === "barrage"){
+      overlap = 10*log10(Math.min(lb.sigBW/jam.bw, 1));
+    } else if(jam.type === "spot"){
+      overlap = 0;
+    } else {                                  // свіп: у смузі лише частину часу
+      duty = clamp(lb.sigBW/jam.bw*6, 0.05, 1);
+      const inBand = Math.abs(((jam.sweepPhase % 1) - 0.5)) < duty/2;
+      overlap = inBand ? 0 : -40;
+    }
+    jrx += overlap;
+  }
+  const jw = jrx > -900 ? Math.pow(10, jrx/10) : 0;
+  const nw = Math.pow(10, nf/10);
+  const noiseTotal = 10*log10(nw + jw);
+  const desens = noiseTotal - nf;
+  const sensEff = lb.sens + desens;
+  const margin = b.prx - sensEff;
+  const js = jam.on ? jrx - b.prx : -999;
+  // якість лінка: 10 дБ запасу — впевнено, 0 дБ — розсипається
+  const lq = clamp((margin + 2)/12, 0, 1)*100;
+  const allowed = lb.ptx + lb.gtx + lb.grx - b.Ldiff - lb.clutter - sensEff;
+  const jRange = Math.pow(10, (allowed - 32.44 - 20*log10(lb.fMHz))/20);
+  return {nf, jrx, noiseTotal, desens, sensEff, margin, js, lq, jRange, prx:b.prx};
+}
+
+function drawSpectrum(){
+  const {ctx,w,h} = fitCanvas($("speccv"));
+  const j = computeJam();
+  ctx.clearRect(0,0,w,h);
+  const padL=46, padR=14, padT=14, padB=30;
+  const pw=w-padL-padR, ph=h-padT-padB;
+  drawGrid(ctx,padL,padT,pw,ph,8,5);
+
+  const dbTop = -40, dbBot = -125;
+  const Y = d => padT + ph*(1-(clamp(d,dbBot,dbTop)-dbBot)/(dbTop-dbBot));
+  const spanMHz = Math.max(jam.bw*1.6, 40);
+  const X = off => padL + pw*(off/spanMHz + 0.5);
+
+  // шумовий пол
+  ctx.save(); ctx.strokeStyle="#2A3744"; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(padL,Y(j.nf)); ctx.lineTo(padL+pw,Y(j.nf)); ctx.stroke(); ctx.restore();
+  label(ctx,"тепловий шум "+j.nf.toFixed(0), padL+6, Y(j.nf)+11, C.faint);
+
+  // завада
+  if(jam.on){
+    const halfBW = jam.type==="spot" ? Math.max(lb.sigBW,0.4)/2 : jam.bw/2;
+    const centre = jam.type==="sweep" ? (((jam.sweepPhase%1)-0.5)*spanMHz*0.8) : 0;
+    const top = Y(j.jrx);
+    ctx.fillStyle="rgba(242,84,91,.28)";
+    ctx.fillRect(X(centre-halfBW), top, Math.max(X(centre+halfBW)-X(centre-halfBW),3), padT+ph-top);
+    ctx.strokeStyle=C.redB; ctx.lineWidth=1.5;
+    ctx.strokeRect(X(centre-halfBW), top, Math.max(X(centre+halfBW)-X(centre-halfBW),3), padT+ph-top);
+    label(ctx,"завада "+j.jrx.toFixed(0)+" дБм", X(centre), top+13, C.redB, "center");
+  }
+
+  // корисний сигнал
+  const sTop = Y(j.prx), sHalf = Math.max(lb.sigBW,0.35)/2;
+  ctx.fillStyle="rgba(83,199,236,.5)";
+  ctx.fillRect(X(-sHalf), sTop, Math.max(X(sHalf)-X(-sHalf),3), padT+ph-sTop);
+  ctx.strokeStyle=C.cyanB; ctx.lineWidth=1.5;
+  ctx.strokeRect(X(-sHalf), sTop, Math.max(X(sHalf)-X(-sHalf),3), padT+ph-sTop);
+  label(ctx,"сигнал "+j.prx.toFixed(0), X(0), sTop-9, C.cyanB, "center");
+
+  // ефективна чутливість
+  ctx.save(); ctx.strokeStyle=C.amberB; ctx.setLineDash([5,5]); ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(padL,Y(j.sensEff)); ctx.lineTo(padL+pw,Y(j.sensEff)); ctx.stroke(); ctx.restore();
+  label(ctx,"поріг "+j.sensEff.toFixed(0)+" дБм", padL+pw-6, Y(j.sensEff)-10, C.amberB, "right");
+
+  for(let d=-50; d>=-120; d-=20) label(ctx, d+"", padL-6, Y(d), C.faint, "right");
+  label(ctx,"дБм", padL-6, padT+4, C.faint, "right");
+  label(ctx,"−"+(spanMHz/2).toFixed(0)+" МГц", padL, h-11, C.faint, "left");
+  label(ctx,"несуча", padL+pw/2, h-11, C.faint, "center");
+  label(ctx,"+"+(spanMHz/2).toFixed(0)+" МГц", padL+pw, h-11, C.faint, "right");
+}
+
+function drawLQ(){
+  const {ctx,w,h} = fitCanvas($("lqcv"));
+  ctx.clearRect(0,0,w,h);
+  const padL=34, padR=10, padT=10, padB=20;
+  const pw=w-padL-padR, ph=h-padT-padB;
+  drawGrid(ctx,padL,padT,pw,ph,6,4);
+  const Y = v => padT + ph*(1-v/100);
+  ctx.save(); ctx.strokeStyle="rgba(242,84,91,.5)"; ctx.setLineDash([4,4]);
+  ctx.beginPath(); ctx.moveTo(padL,Y(35)); ctx.lineTo(padL+pw,Y(35)); ctx.stroke(); ctx.restore();
+  label(ctx,"межа керованості",padL+6,Y(35)-9,C.redB);
+  const n = jam.hist.length;
+  if(n>1){
+    const pts=[];
+    for(let i=0;i<n;i++) pts.push([padL+pw*i/(n-1), Y(jam.hist[i])]);
+    const last = jam.hist[n-1];
+    polyline(ctx, pts, last>60?C.greenB:(last>35?C.amberB:C.redB), 2);
+  }
+  label(ctx,"100%",padL-6,Y(100),C.faint,"right");
+  label(ctx,"0",padL-6,Y(0),C.faint,"right");
+  label(ctx,"−60 с",padL,h-8,C.faint,"left");
+  label(ctx,"зараз",padL+pw,h-8,C.faint,"right");
+}
+
+function updateJam(){
+  const j = computeJam();
+  $("mv-lq").innerHTML = j.lq.toFixed(0)+"<small> %</small>";
+  $("met-lq").className = "metric " + (j.lq>60?"ok":(j.lq>35?"warn":"bad"));
+  $("mv-js").innerHTML = (jam.on ? (j.js>0?"+":"")+j.js.toFixed(0) : "—")+"<small> дБ</small>";
+  $("mv-desens").innerHTML = j.desens.toFixed(1)+"<small> дБ</small>";
+  $("mv-senseff").innerHTML = j.sensEff.toFixed(0)+"<small> дБм</small>";
+  $("mv-jrange").innerHTML = (j.jRange>=10?j.jRange.toFixed(0):j.jRange.toFixed(1))+"<small> км</small>";
+  $("lqval").textContent = j.lq.toFixed(0)+"%";
+
+  const adv = $("jamadvice");
+  if(!jam.on){
+    adv.innerHTML = "<b>Що робити, коли лінк сиплеться:</b> підняти потужність пульта на 3 дБ — це вдвічі більше ватів і майже нічого в дальності. А от направлена антена на пульті (+10 дБ), нижча швидкість пакетів (+7 дБ чутливості) і зміна діапазону — це десятки децибел. Формула зверху рахує саме це.";
+  } else {
+    const need = Math.max(0, -j.margin);
+    const okRange = j.jRange;
+    adv.innerHTML = "<b>Діагноз:</b> завада піднімає шумовий пол на <b>"+j.desens.toFixed(0)+" дБ</b>, тож приймач тепер чує тільки до <b>"+j.sensEff.toFixed(0)+" дБм</b>. " +
+      (j.margin > 0
+        ? "Запас ще <b>"+j.margin.toFixed(0)+" дБ</b> — лінк тримається, але робоча дальність упала до <b>"+(okRange>=10?okRange.toFixed(0):okRange.toFixed(1))+" км</b>."
+        : "Не вистачає <b>"+need.toFixed(0)+" дБ</b>. Щоб повернути керування, треба або підійти ближче ніж на <b>"+(okRange>=10?okRange.toFixed(0):okRange.toFixed(1))+" км</b>, або знайти ці децибели в антені та швидкості пакетів — у передавачі їх нема.");
+  }
+  drawSpectrum(); drawLQ();
+}
+
+$("jamtoggle").addEventListener("click", ()=>{
+  jam.on = !jam.on;
+  $("jamtoggle").classList.toggle("on", jam.on);
+  $("jamtoggle").textContent = jam.on ? "Вимкнути заваду" : "Увімкнути заваду";
+  updateJam();
+});
+const jbind = (id, out, fn) => $(id).addEventListener("input", e=>{ fn(parseFloat(e.target.value)); updateJam(); });
+jbind("r-jp", null, v=>{ jam.p=v; $("o-jp").textContent = fmtPow(v); });
+jbind("r-jg", null, v=>{ jam.g=v; $("o-jg").textContent = v+" dBi"; });
+jbind("r-jbw",null, v=>{ jam.bw=v; $("o-jbw").textContent = v+" МГц"; });
+jbind("r-jd", null, v=>{ jam.dist=v; $("o-jd").textContent = v.toFixed(1)+" км"; });
+$("s-jtype").addEventListener("change", e=>{ jam.type = e.target.value; updateJam(); });
+
+const JAM_PRESETS = {
+  edge:   {type:"barrage", p:47, g:9,  bw:60, dist:6},
+  mobile: {type:"spot",    p:37, g:6,  bw:2,  dist:1.5},
+  far:    {type:"barrage", p:50, g:12, bw:80, dist:18}
+};
+document.querySelectorAll("[data-jp]").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    const p = JAM_PRESETS[btn.dataset.jp];
+    jam.type=p.type; jam.p=p.p; jam.g=p.g; jam.bw=p.bw; jam.dist=p.dist; jam.on=true;
+    $("s-jtype").value=p.type;
+    $("r-jp").value=p.p; $("o-jp").textContent=fmtPow(p.p);
+    $("r-jg").value=p.g; $("o-jg").textContent=p.g+" dBi";
+    $("r-jbw").value=p.bw; $("o-jbw").textContent=p.bw+" МГц";
+    $("r-jd").value=p.dist; $("o-jd").textContent=p.dist.toFixed(1)+" км";
+    $("jamtoggle").classList.add("on"); $("jamtoggle").textContent="Вимкнути заваду";
+    document.querySelectorAll("[data-jp]").forEach(b=>b.classList.remove("on"));
+    btn.classList.add("on");
+    updateJam();
+  });
+});
+
+/* ================= MODULE 3: failsafe ================= */
+const FW = {
+  bf:   {name:"Betaflight", rescue:false, landNoGps:false, ekfGate:false},
+  bfr:  {name:"Betaflight + GPS Rescue", rescue:true, landNoGps:false, ekfGate:false},
+  ap:   {name:"ArduPilot", rescue:true, landNoGps:true, ekfGate:true},
+  inav: {name:"INAV", rescue:true, landNoGps:true, ekfGate:false}
+};
+const fs = {
+  fw:"bfr", t:0, x:0, y:0, alt:120, home:{x:0,y:0}, wp:{x:1400,y:-900},
+  trail:[], rc:true, video:true, gps:"ok", batt:100,
+  mode:"mission", finished:false, fsAt:null, spoofOff:{x:0,y:0}, wind:{x:14,y:6}, lastLog:0
+};
+
+function logLine(cls, text){
+  const el = $("log");
+  const d = document.createElement("div");
+  const t = fs.t.toFixed(1).padStart(5," ");
+  d.innerHTML = '<span class="t">T+'+t+'s </span><span class="'+cls+'">'+text+'</span>';
+  el.appendChild(d);
+  el.scrollTop = el.scrollHeight;
+}
+function setBranch(key, bad){
+  document.querySelectorAll(".branch").forEach(b=>{
+    if(b.dataset.b === key){ b.classList.add("act"); b.classList.toggle("bad", !!bad); }
+  });
+}
+function clearBranches(){
+  document.querySelectorAll(".branch").forEach(b=>{ b.classList.remove("act","bad"); });
+}
+function setLinkRow(id, down, text){
+  const el = $(id);
+  el.classList.toggle("down", down);
+  el.querySelector(".lstate span").textContent = text;
+}
+
+function m3Reset(){
+  fs.t=0; fs.x=0; fs.y=0; fs.alt=120; fs.trail=[];
+  fs.rc=true; fs.video=true; fs.gps="ok"; fs.batt=100;
+  fs.mode="mission"; fs.finished=false; fs.fsAt=null; fs.spoofOff={x:0,y:0};
+  $("log").innerHTML = "";
+  clearBranches(); setBranch("fly");
+  $("outcome").classList.remove("show","bad");
+  setLinkRow("lr-rc",false,"OK"); setLinkRow("lr-video",false,"OK");
+  setLinkRow("lr-gps",false,"18 sat"); setLinkRow("lr-batt",false,"100%");
+  $("m3state").className="chip"; $("m3msg").textContent="У польоті · всі канали здорові";
+  logLine("ok","ЗЛІТ · home зафіксовано, 18 супутників");
+  logLine("ev","Місія: точка 1 на 1.65 км від дому");
+}
+
+function triggerFailsafe(){
+  if(fs.mode!=="mission" || fs.finished) return;
+  const fw = FW[fs.fw];
+  fs.fsAt = {x:fs.x, y:fs.y};
+  setBranch("detect");
+  logLine("er","FAILSAFE · RC не приходить 1.0 с");
+  const gpsTrusted = fs.gps==="ok" || (fs.gps==="spoof" && !fw.ekfGate);
+  setBranch("gpsq", fs.gps!=="ok");
+
+  if(fs.gps==="spoof" && fw.ekfGate){
+    logLine("er","EKF: стрибок позиції 340 км/с — джерело відкинуто");
+  }
+
+  if(!fw.rescue){
+    fs.mode="drop"; setBranch("act", true);
+    logLine("er",fw.name+": failsafe = DROP, мотори зупинено");
+  } else if(fs.gps==="ok"){
+    fs.mode="rth"; setBranch("act");
+    logLine("ev",fw.name+": повернення додому, курс на точку зльоту");
+  } else if(fs.gps==="spoof" && !fw.ekfGate){
+    fs.mode="rth_spoof"; setBranch("act", true);
+    logLine("er",fw.name+": повернення за підміненою позицією — курс хибний");
+  } else if(fw.landNoGps){
+    fs.mode="land"; setBranch("act");
+    logLine("ev",fw.name+": позиції немає → контрольована посадка на місці");
+  } else {
+    fs.mode="drop"; setBranch("act", true);
+    logLine("er",fw.name+": рятувати нічим без GPS → DROP");
+  }
+  $("m3state").className = "chip warn";
+  $("m3msg").textContent = "FAILSAFE · "+({drop:"падіння",rth:"повернення",rth_spoof:"хибний курс",land:"посадка"}[fs.mode]||"");
+}
+
+function finish(title, body, bad){
+  if(fs.finished) return;
+  fs.finished = true;
+  setBranch("end", bad);
+  const o = $("outcome");
+  o.classList.add("show"); o.classList.toggle("bad", !!bad);
+  $("ohead").textContent = title;
+  $("obody").innerHTML = body;
+  logLine(bad?"er":"ok","ФІНАЛ · "+title);
+  $("m3state").className = "chip " + (bad?"warn":"good");
+  $("m3msg").textContent = title;
+}
+
+const SIMSPEED = 6;                                     // модельний час іде вшестеро швидше за реальний
+function m3step(dt){
+  if(fs.finished) return;
+  fs.t += dt;
+  fs.batt = Math.max(0, fs.batt - dt*0.22);
+  setLinkRow("lr-batt", fs.batt<25, Math.round(fs.batt)+"%");
+
+  const speed = 18;                                     // м/с
+  let tx=null, ty=null, climb=0;
+
+  if(fs.mode==="mission"){
+    tx=fs.wp.x; ty=fs.wp.y;
+  } else if(fs.mode==="rth"){
+    tx=fs.home.x; ty=fs.home.y;
+    if(fs.alt<80) climb = 12;
+  } else if(fs.mode==="rth_spoof"){
+    // борт думає, що він у зміщеній точці, тож летить у дзеркальному напрямку
+    tx = fs.home.x + fs.spoofOff.x; ty = fs.home.y + fs.spoofOff.y;
+  } else if(fs.mode==="land"){
+    climb = -5;
+  } else if(fs.mode==="drop"){
+    climb = -22;
+  }
+
+  if(tx!==null && fs.mode!=="land" && fs.mode!=="drop"){
+    const dx=tx-fs.x, dy=ty-fs.y, L=Math.hypot(dx,dy);
+    if(L>6){ fs.x += dx/L*speed*dt; fs.y += dy/L*speed*dt; }
+    else if(fs.mode==="rth"){ climb = -5; if(fs.alt<=1) finish("Повернувся додому","Борт вийшов на точку зльоту й сів. Це той фінал, заради якого failsafe і налаштовують — але тільки тому, що позиція була довіреною, а home записався після впевненого фіксу.",false); }
+    else if(fs.mode==="rth_spoof"){ finish("Сів у хибній точці","Борт прилетів туди, куди йому сказала підмінена позиція, і сів. Формально failsafe відпрацював бездоганно — просто йому підсунули іншу карту. Саме тому перевірка стрибків позиції в естиматорі важливіша за сам режим повернення.",true); }
+  }
+  if(fs.mode==="mission"){
+    const dx=fs.wp.x-fs.x, dy=fs.wp.y-fs.y;
+    if(Math.hypot(dx,dy)<8) finish("Місію виконано","Дрон дійшов до точки маршруту з усіма живими каналами. Обірвіть щось — і подивіться, наскільки інакше це виглядає.",false);
+  }
+  // вітер зносить при посадці й падінні
+  if(fs.mode==="land"||fs.mode==="drop"){
+    fs.x += fs.wind.x*dt*(fs.mode==="land"?1:0.4);
+    fs.y += fs.wind.y*dt*(fs.mode==="land"?1:0.4);
+  }
+  fs.alt = clamp(fs.alt + climb*dt, 0, 400);
+
+  if(fs.alt<=0.5 && (fs.mode==="land"||fs.mode==="drop")){
+    const d = Math.hypot(fs.x-fs.home.x, fs.y-fs.home.y);
+    if(fs.mode==="drop"){
+      finish("Падіння на місці втрати сигналу",
+        "Мотори зупинилися там, де зник RC — за <b>"+(d/1000).toFixed(2)+" км</b> від дому. Прошивка без режиму повернення не рятує борт: вона просто не дає йому полетіти некерованим. Останні відомі координати — це все, що у вас є.", true);
+    } else {
+      finish("Контрольована посадка на місці",
+        "Борт сів там, де втратив керування — за <b>"+(d/1000).toFixed(2)+" км</b> від дому, знесений вітром на "+Math.round(Math.hypot(fs.x-fs.fsAt.x, fs.y-fs.fsAt.y))+" м. Це не перемога, але борт цілий і координати відомі. Найкращий можливий фінал, коли позиції немає.", false);
+    }
+  }
+  if(fs.batt<=0 && !fs.finished){
+    finish("Батарея закінчилася в повітрі","Жоден failsafe не додає ватт-годин. Поріг повернення завжди рахується з резервом на дорогу назад.", true);
+  }
+
+  fs.trail.push([fs.x, fs.y]);
+  if(fs.trail.length>1400) fs.trail.shift();
+}
+
+function drawMap(){
+  const {ctx,w,h} = fitCanvas($("mapcv"));
+  ctx.clearRect(0,0,w,h);
+  const pad=26;
+  const span = 2000;                                   // м у полі зору
+  const cx = w/2, cy = h/2;
+  const sc = Math.min(w-pad*2, h-pad*2)/span;
+  const X = m => cx + m*sc;
+  const Y = m => cy - m*sc;
+
+  // сітка 250 м
+  ctx.strokeStyle=C.grid; ctx.lineWidth=1; ctx.beginPath();
+  for(let g=-1000; g<=1000; g+=250){ ctx.moveTo(X(g),Y(-1000)); ctx.lineTo(X(g),Y(1000)); ctx.moveTo(X(-1000),Y(g)); ctx.lineTo(X(1000),Y(g)); }
+  ctx.stroke();
+  label(ctx,"клітинка 250 м", 8, 12, C.faint);
+
+  // маршрут
+  polyline(ctx, [[X(0),Y(0)],[X(fs.wp.x),Y(fs.wp.y)]], "rgba(46,155,199,.45)", 1.5, [6,5]);
+
+  // трек
+  if(fs.trail.length>1){
+    polyline(ctx, fs.trail.map(p=>[X(p[0]),Y(p[1])]), C.amberB, 2);
+  }
+
+  // дім
+  ctx.fillStyle=C.greenB;
+  ctx.beginPath(); ctx.arc(X(0),Y(0),6,0,Math.PI*2); ctx.fill();
+  label(ctx,"дім", X(0)+11, Y(0), C.greenB);
+
+  // хибний дім
+  if(fs.gps==="spoof"){
+    ctx.save(); ctx.strokeStyle=C.redB; ctx.lineWidth=1.5; ctx.setLineDash([4,3]);
+    ctx.beginPath(); ctx.arc(X(fs.spoofOff.x),Y(fs.spoofOff.y),7,0,Math.PI*2); ctx.stroke(); ctx.restore();
+    label(ctx,"«дім» за підміненим GPS", X(fs.spoofOff.x)+12, Y(fs.spoofOff.y), C.redB);
+  }
+
+  // точка маршруту
+  ctx.strokeStyle=C.cyanB; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.arc(X(fs.wp.x),Y(fs.wp.y),6,0,Math.PI*2); ctx.stroke();
+  label(ctx,"точка 1", X(fs.wp.x)-11, Y(fs.wp.y), C.cyanB, "right");
+
+  // дрон
+  const dxp=X(fs.x), dyp=Y(fs.y);
+  const col = fs.mode==="drop" ? C.redB : (fs.mode==="mission" ? C.amberB : C.violetB);
+  ctx.save();
+  ctx.strokeStyle=col; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.arc(dxp,dyp,7,0,Math.PI*2); ctx.stroke();
+  ctx.fillStyle=col;
+  ctx.beginPath(); ctx.arc(dxp,dyp,3,0,Math.PI*2); ctx.fill();
+  if(!fs.finished && !reduceMotion){
+    const r = 9 + (fs.t*40 % 14);
+    ctx.globalAlpha = clamp(1-(r-9)/14, 0, 1)*0.5;
+    ctx.beginPath(); ctx.arc(dxp,dyp,r,0,Math.PI*2); ctx.stroke();
+  }
+  ctx.restore();
+  label(ctx,"H "+Math.round(fs.alt)+" м", dxp+12, dyp-12, col);
+
+  // статус-рядок
+  const dHome = Math.hypot(fs.x,fs.y)/1000;
+  label(ctx, "від дому "+dHome.toFixed(2)+" км · "+fs.t.toFixed(0)+" c польоту · час ×"+SIMSPEED, w-8, 12, C.muted, "right");
+}
+
+$("cut-rc").addEventListener("click", ()=>{
+  if(fs.finished || !fs.rc) return;
+  fs.rc=false; setLinkRow("lr-rc",true,"LOST");
+  logLine("er","RC: пакети не приходять");
+  triggerFailsafe();
+});
+$("cut-video").addEventListener("click", ()=>{
+  if(fs.finished || !fs.video) return;
+  fs.video=false; setLinkRow("lr-video",true,"LOST");
+  logLine("er","VIDEO: сигнал зник — пілот осліп");
+  logLine("ev","Політ триває: борт втрати відео не помічає");
+});
+$("cut-gps").addEventListener("click", ()=>{
+  if(fs.finished || fs.gps==="lost") return;
+  fs.gps="lost"; setLinkRow("lr-gps",true,"0 sat");
+  logLine("er","GNSS: фікс втрачено, позиції немає");
+  if(fs.mode==="rth"){
+    const fw = FW[fs.fw];
+    if(fw.landNoGps){ fs.mode="land"; logLine("ev",fw.name+": повернення неможливе → перехід у посадку"); setBranch("act"); }
+    else { fs.mode="drop"; logLine("er",fw.name+": повернення обірвано без позиції → DROP"); setBranch("act", true); }
+  }
+});
+$("spoof-gps").addEventListener("click", ()=>{
+  if(fs.finished || fs.gps==="spoof") return;
+  fs.gps="spoof";
+  fs.spoofOff = {x: -1500, y: 1100};
+  setLinkRow("lr-gps",true,"SPOOF");
+  logLine("er","GNSS: координати стрибнули — позиція недостовірна");
+  const fw = FW[fs.fw];
+  if(fw.ekfGate) logLine("ev","EKF: увімкнено перевірку стрибків — джерело під підозрою");
+  if(fs.mode==="rth" && !fw.ekfGate){ fs.mode="rth_spoof"; logLine("er","Курс перерахований на хибну точку"); setBranch("act", true); }
+  else if(fs.mode==="rth" && fw.ekfGate){ fs.mode="land"; logLine("ev","EKF відкинув GPS → посадка на місці"); setBranch("act"); }
+});
+document.querySelectorAll("[data-fw]").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    fs.fw = btn.dataset.fw;
+    document.querySelectorAll("[data-fw]").forEach(b=>b.classList.remove("on"));
+    btn.classList.add("on");
+    m3Reset();
+    logLine("ev","Прошивка: "+FW[fs.fw].name);
+  });
+});
+$("m3reset").addEventListener("click", m3Reset);
+
+/* ================= MODULE 4: frequency plan ================= */
+const BAND_LABEL = {"433":"433 МГц","915":"868/915 МГц","1280":"1.2/1.3 ГГц","2450":"2.4 ГГц","5800":"5.8 ГГц аналог","5800d":"5.8 ГГц цифра"};
+function evalPair(){
+  const c = $("s-ctrl").value, v = $("s-vid").value, task = $("s-task").value;
+  const cf = parseFloat(c), vf = parseFloat(v);
+  const notes = [];
+  let level = "good", status = "Сумісно";
+
+  if(Math.abs(cf-vf) < 100){
+    level="bad"; status="Конфлікт";
+    notes.push("<b>Керування і відео в одному діапазоні.</b> Передавач відео за 15 см від приймача керування — це найпотужніша завада, яку ваш борт коли-небудь зустріне. Жодне РЕБ не потрібне.");
+  }
+  // гармоніки передавачів, що падають у чужий канал
+  const ORD = {2:"Друга", 3:"Третя"};
+  for(let k=2;k<=3;k++){
+    if(Math.abs(vf*k - cf) < 120){
+      level = level==="bad"?"bad":"warn";
+      if(status==="Сумісно") status="Ризик десенсу";
+      notes.push("<b>"+ORD[k]+" гармоніка відеопередавача потрапляє в канал керування</b> ("+Math.round(vf)+" × "+k+" ≈ "+Math.round(vf*k)+" МГц). Потрібен фільтр на виході відеопередавача і рознесення антен, інакше приймач «глухне» щоразу, коли ви даєте повну потужність відео.");
+    }
+    if(Math.abs(cf*k - vf) < 120){
+      level = level==="bad"?"bad":"warn";
+      if(status==="Сумісно") status="Ризик десенсу";
+      notes.push("<b>"+ORD[k]+" гармоніка передавача керування сідає на відеоканал</b> ("+Math.round(cf)+" × "+k+" ≈ "+Math.round(cf*k)+" МГц) — смуги на картинці синхронно з телеметрією.");
+    }
+  }
+
+  // дальність відео як обмежувач
+  const dCtrl = fspl(cf, 10), dVid = fspl(vf, 10);
+  const spread = (dVid - dCtrl).toFixed(0);
+  if(vf > cf*1.9){
+    notes.push("На тій самій трасі відео втрачає на <b>"+spread+" дБ</b> більше за керування. Практично це означає: <b>картинка зникне раніше, ніж керування</b> — і це правильний порядок. Зворотний порядок означає політ наосліп із живим пультом.");
+  } else if(vf < cf){
+    level = level==="good"?"warn":level;
+    notes.push("Відео «дальнобійніше» за керування: ви бачитимете картинку там, де вже не зможете керувати. Це найнеприємніший сценарій — оператор бачить ціль, борт не слухається.");
+  }
+
+  const TASK = {
+    fpv:  "Ближній FPV до 5 км: пріоритет — затримка й проста антена. Канонічна пара для цієї задачі — 2.4 керування + 5.8 відео.",
+    recon:"Розвідка 10–25 км: тут вирішує чутливість і низька частота керування. 868/915 МГц із режимом 50 Гц дає ті самі +7 дБ, які на 25 км коштують більше за будь-яку антену.",
+    urban:"Місто: діапазон 2.4 ГГц перевантажений Wi-Fi, а забудова з'їдає 20+ дБ. Виграє висота антени й направленість, а не потужність.",
+    jam:  "Насичене РЕБ-середовище: тримайте керування якнайдалі від відео по спектру, майте запасний діапазон і заздалегідь перевірений failsafe. Обробний виграш низьких режимів — ваш головний резерв."
+  };
+  notes.push(TASK[task]);
+
+  if(level==="good") notes.push("Пара рознесена по спектру достатньо: власні гармоніки в чужий канал не падають.");
+
+  $("pairtitle").textContent = BAND_LABEL[c]+" керування + "+BAND_LABEL[v]+" відео";
+  const chip = $("pairchip");
+  chip.className = "chip " + (level==="bad"?"warn":(level==="warn"?"mid":"good"));
+  $("pairstatus").textContent = status;
+  $("pairnotes").innerHTML = notes.map(n=>"<li>"+n+"</li>").join("");
+}
+["s-ctrl","s-vid","s-task"].forEach(id=> $(id).addEventListener("change", evalPair));
+
+/* ================= animation loop ================= */
+let last = performance.now();
+function frame(now){
+  const dt = Math.min((now-last)/1000, 0.05);
+  last = now;
+  jam.t += dt;
+  if(jam.on && jam.type==="sweep") jam.sweepPhase += dt*0.55;
+  // історія LQ раз на 0.5 c (вікно ~60 c)
+  jam.acc = (jam.acc||0) + dt;
+  if(jam.acc >= 0.5){
+    jam.acc = 0;
+    jam.hist.push(computeJam().lq);
+    if(jam.hist.length>120) jam.hist.shift();
+    drawLQ();
+    if(jam.on && jam.type==="sweep"){ updateJam(); }
+  }
+  m3step(dt*SIMSPEED);
+  drawMap();
+  requestAnimationFrame(frame);
+}
+
+/* ================= boot ================= */
+function boot(){
+  $("o-ptx").textContent = fmtPow(lb.ptx);
+  updateBudgetUI();
+  for(let i=0;i<120;i++) jam.hist.push(100);
+  m3Reset();
+  evalPair();
+  drawMap();                      // перший кадр одразу: rAF у фоновій вкладці не крутиться
+  requestAnimationFrame(frame);
+}
+let resizeTimer=null;
+addEventListener("resize", ()=>{
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(()=>{ drawPath(); drawBudgetCascade(); drawSpectrum(); drawLQ(); }, 120);
+});
+boot();
+})();
+</script>
+</body>
+</html>
