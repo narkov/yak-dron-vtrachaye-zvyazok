@@ -272,7 +272,7 @@
           <div class="metric"><div class="mk">Втрати у вільному просторі</div><div class="mv" id="mv-fspl">120<small> дБ</small></div></div>
           <div class="metric"><div class="mk">Дифракція на пагорбі</div><div class="mv" id="mv-diff">0<small> дБ</small></div></div>
           <div class="metric"><div class="mk">Радіус зони Френеля</div><div class="mv" id="mv-fres">17<small> м</small></div></div>
-          <div class="metric"><div class="mk">Дальність до розриву</div><div class="mv" id="mv-range">24<small> км</small></div></div>
+          <div class="metric"><div class="mk" id="mk-range">Дальність до розриву</div><div class="mv" id="mv-range">24<small> км</small></div></div>
         </div>
 
         <div class="btnrow" style="margin-top:16px">
@@ -610,6 +610,8 @@ function knifeEdge(h, fMHz, dKm){
 }
 // Тепловий шумовий пол у смузі, дБм
 function noiseFloor(bwMHz){ return -174 + 10*log10(bwMHz*1e6) + NF_DB; }
+// Радіогоризонт з поправкою на рефракцію (k = 4/3), км
+function radioHorizon(h1, h2){ return 4.12*(Math.sqrt(Math.max(h1,0)) + Math.sqrt(Math.max(h2,0))); }
 
 /* ================= MODULE 1: link budget ================= */
 const lb = {fMHz:2450, sens:-108, sigBW:0.5, ptx:20, gtx:3, grx:2, dist:8, alt:120, mast:3, obs:40, clutter:0};
@@ -624,9 +626,13 @@ function computeBudget(){
   const margin = prx - lb.sens;
   // дальність, на якій margin = 0 (дифракцію фіксуємо поточну)
   const allowed = lb.ptx + lb.gtx + lb.grx - Ldiff - lb.clutter - lb.sens;
-  const maxKm = Math.pow(10, (allowed - 32.44 - 20*log10(lb.fMHz))/20);
+  const rfKm = Math.pow(10, (allowed - 32.44 - 20*log10(lb.fMHz))/20);
+  // далі радіогоризонту зв'язку не буде за жодного бюджету
+  const horizonKm = radioHorizon(lb.mast, lb.alt);
+  const maxKm = Math.min(rfKm, horizonKm);
+  const byHorizon = horizonKm < rfKm;
   const clearance = losMid - lb.obs;              // запас над вершиною, м
-  return {L, r1, Ldiff, prx, margin, maxKm, clearance, losMid, h};
+  return {L, r1, Ldiff, prx, margin, maxKm, horizonKm, byHorizon, clearance, losMid, h};
 }
 
 function drawPath(){
@@ -772,6 +778,7 @@ function updateBudgetUI(){
   $("mv-diff").innerHTML = b.Ldiff.toFixed(0)+"<small> дБ</small>";
   $("mv-fres").innerHTML = Math.round(b.r1)+"<small> м</small>";
   $("mv-range").innerHTML = (b.maxKm>=10?b.maxKm.toFixed(0):b.maxKm.toFixed(1))+"<small> км</small>";
+  $("mk-range").textContent = b.byHorizon ? "Дальність · обмежує горизонт" : "Дальність до розриву";
   const m = $("met-margin");
   m.className = "metric " + (b.margin>=12?"ok":(b.margin>=4?"warn":"bad"));
 
@@ -869,7 +876,7 @@ function computeJam(){
   // якість лінка: 10 дБ запасу — впевнено, 0 дБ — розсипається
   const lq = clamp((margin + 2)/12, 0, 1)*100;
   const allowed = lb.ptx + lb.gtx + lb.grx - b.Ldiff - lb.clutter - sensEff;
-  const jRange = Math.pow(10, (allowed - 32.44 - 20*log10(lb.fMHz))/20);
+  const jRange = Math.min(Math.pow(10, (allowed - 32.44 - 20*log10(lb.fMHz))/20), b.horizonKm);
   return {nf, jrx, noiseTotal, desens, sensEff, margin, js, lq, jRange, prx:b.prx};
 }
 
